@@ -13,11 +13,11 @@ jobs:
       fail-fast: false
       matrix:
         cfg:
-          - { name: Win, os: windows-latest, target: Windows }
-          - { name: Arm32, os: ubuntu-latest, target: Android32 }
-          - { name: Arm64, os: ubuntu-latest, target: Android64 }
+          - { name: Win, os: windows-latest, platform: win }
+          - { name: Arm32, os: ubuntu-latest, platform: android32 }
+          - { name: Arm64, os: ubuntu-latest, platform: android64 }
     steps:
       - uses: actions/checkout@v4
       - uses: geode-sdk/build-geode-mod@main
         with:
-          target: ${{ matrix.cfg.target }}
+          platform: ${{ matrix.cfg.platform }}
