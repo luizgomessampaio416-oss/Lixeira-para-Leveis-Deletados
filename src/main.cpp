@@ -1,14 +1,12 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/LevelBrowserLayer.hpp>
-#include <Geode/modify/LocalLevelManager.hpp>
+#include <Geode/modify/EditLevelLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
 #include <chrono>
-#include <filesystem>
 
 using namespace geode::prelude;
 
-// Estrutura simples para guardar os dados do level na lixeira
 struct TrashedLevel {
     std::string id;
     std::string name;
@@ -51,13 +49,13 @@ struct matjson::Serialize<TrashedLevel> {
 
 class TrashManager {
 public:
-    static std::filesystem::path getTrashFilePath() {
+    static asp::fs::Path getTrashFilePath() {
         return Mod::get()->getSaveDir() / "trash_levels.json";
     }
 
     static std::vector<TrashedLevel> loadTrash() {
         auto path = getTrashFilePath();
-        if (!std::filesystem::exists(path)) {
+        if (!asp::fs::exists(path)) {
             return {};
         }
         auto data = file::readJson(path);
@@ -112,28 +110,29 @@ public:
     }
 };
 
-// Pop-up da Lixeira
-class TrashPopup : public Popup<> {
+class TrashPopup : public geode::Popup {
 protected:
     ScrollLayer* m_scrollLayer = nullptr;
     CCLabelBMFont* m_emptyLabel = nullptr;
 
-    bool setup() override {
+    bool init() {
+        if (!Popup::init(380.f, 240.f)) return false;
+
         this->setTitle("Lixeira de Leveis");
 
         auto winSize = m_mainLayer->getContentSize();
 
-        auto listBg = CCLayerColor::create({0, 0, 0, 90}, 340.f, 190.f);
-        listBg->setPosition({(winSize.width - 340.f) / 2.f, 25.f});
+        auto listBg = CCLayerColor::create({0, 0, 0, 90}, 340.f, 180.f);
+        listBg->setPosition({(winSize.width - 340.f) / 2.f, 20.f});
         m_mainLayer->addChild(listBg);
 
-        m_scrollLayer = ScrollLayer::create({340.f, 190.f});
+        m_scrollLayer = ScrollLayer::create({340.f, 180.f});
         m_scrollLayer->setPosition(listBg->getPosition());
         m_mainLayer->addChild(m_scrollLayer);
 
         m_emptyLabel = CCLabelBMFont::create("A lixeira esta vazia.", "bigFont.fnt");
         m_emptyLabel->setScale(0.45f);
-        m_emptyLabel->setPosition({winSize.width / 2.f, 120.f});
+        m_emptyLabel->setPosition({winSize.width / 2.f, 110.f});
         m_mainLayer->addChild(m_emptyLabel);
 
         refreshList();
@@ -148,7 +147,7 @@ protected:
         if (levels.empty()) return;
 
         float itemHeight = 42.f;
-        float totalHeight = std::max(190.f, levels.size() * itemHeight);
+        float totalHeight = std::max(180.f, levels.size() * itemHeight);
         m_scrollLayer->m_contentLayer->setContentSize({340.f, totalHeight});
 
         for (size_t i = 0; i < levels.size(); ++i) {
@@ -172,7 +171,6 @@ protected:
             menu->setPosition({0.f, 0.f});
             cell->addChild(menu);
 
-            // Botão Restaurar
             auto restoreSpr = ButtonSprite::create("Restaurar", "goldFont.fnt", "GJ_button_01.png", 0.7f);
             restoreSpr->setScale(0.55f);
             auto restoreBtn = CCMenuItemSpriteExtra::create(
@@ -182,7 +180,6 @@ protected:
             restoreBtn->setID(item.id);
             menu->addChild(restoreBtn);
 
-            // Botão Apagar Permanente
             auto delSpr = CCSprite::createWithSpriteFrameName("GJ_deleteBtn_001.png");
             delSpr->setScale(0.65f);
             auto delBtn = CCMenuItemSpriteExtra::create(
@@ -220,7 +217,7 @@ protected:
 public:
     static TrashPopup* create() {
         auto ret = new TrashPopup();
-        if (ret && ret->initAnchored(380.f, 240.f)) {
+        if (ret && ret->init()) {
             ret->autorelease();
             return ret;
         }
@@ -229,11 +226,13 @@ public:
     }
 };
 
-// Intercepta o delete no LocalLevelManager
-class $modify(TrashLocalLevelManager, LocalLevelManager) {
-    void deleteLevel(GJGameLevel* level) {
-        TrashManager::addLevelToTrash(level);
-        LocalLevelManager::deleteLevel(level);
+// Intercepta quando o jogador aperta para deletar um level na tela EditLevelLayer
+class $modify(TrashEditLevelLayer, EditLevelLayer) {
+    void confirmDelete(CCObject* sender) {
+        if (this->m_level) {
+            TrashManager::addLevelToTrash(this->m_level);
+        }
+        EditLevelLayer::confirmDelete(sender);
     }
 };
 
