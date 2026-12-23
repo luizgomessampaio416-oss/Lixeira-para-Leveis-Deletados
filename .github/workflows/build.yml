@@ -21,3 +21,7 @@ jobs:
       - uses: geode-sdk/build-geode-mod@main
         with:
           platform: ${{ matrix.cfg.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: geode-mod-${{ matrix.cfg.name }}
+          path: build/*.geode
