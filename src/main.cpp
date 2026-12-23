@@ -55,7 +55,7 @@ public:
 
     static std::vector<TrashedLevel> loadTrash() {
         auto path = getTrashFilePath();
-        if (!asp::fs::exists(path)) {
+                if (!path.exists()) {
             return {};
         }
         auto data = file::readJson(path);
