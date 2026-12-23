@@ -121,10 +121,8 @@ protected:
         this->setTitle("Lixeira de Leveis");
 
         auto listBg = CCLayerColor::create({0, 0, 0, 90}, 340.f, 180.f);
-        listBg->ignoreAnchorPointForPosition(false);
-        listBg->setAnchorPoint({0.5f, 0.5f});
-        listBg->setPosition({190.f, 108.f});
-        m_mainLayer->addChild(listBg);
+        listBg->setPosition({20.f, 18.f});
+        m_bgSprite->addChild(listBg);
 
         m_scrollLayer = ScrollLayer::create({340.f, 180.f});
         m_scrollLayer->setPosition({0.f, 0.f});
