@@ -55,7 +55,7 @@ public:
 
     static std::vector<TrashedLevel> loadTrash() {
         auto path = getTrashFilePath();
-                if (!path.exists()) {
+        if (!path.exists()) {
             return {};
         }
         auto data = file::readJson(path);
@@ -123,17 +123,19 @@ protected:
         auto winSize = m_mainLayer->getContentSize();
 
         auto listBg = CCLayerColor::create({0, 0, 0, 90}, 340.f, 180.f);
-        listBg->setPosition({(winSize.width - 340.f) / 2.f, 20.f});
+        listBg->ignoreAnchorPointForPosition(false);
+        listBg->setAnchorPoint({0.5f, 0.5f});
+        listBg->setPosition({winSize.width / 2.f, winSize.height / 2.f - 10.f});
         m_mainLayer->addChild(listBg);
 
         m_scrollLayer = ScrollLayer::create({340.f, 180.f});
-        m_scrollLayer->setPosition(listBg->getPosition());
-        m_mainLayer->addChild(m_scrollLayer);
+        m_scrollLayer->setPosition({0.f, 0.f});
+        listBg->addChild(m_scrollLayer);
 
         m_emptyLabel = CCLabelBMFont::create("A lixeira esta vazia.", "bigFont.fnt");
         m_emptyLabel->setScale(0.45f);
-        m_emptyLabel->setPosition({winSize.width / 2.f, 110.f});
-        m_mainLayer->addChild(m_emptyLabel);
+        m_emptyLabel->setPosition({170.f, 90.f});
+        listBg->addChild(m_emptyLabel);
 
         refreshList();
         return true;
@@ -180,7 +182,7 @@ protected:
             restoreBtn->setID(item.id);
             menu->addChild(restoreBtn);
 
-            auto delSpr = CCSprite::createWithSpriteFrameName("GJ_deleteBtn_001.png");
+            auto delSpr = CCSprite::createWithSpriteFrameName("GJ_trashBtn_001.png");
             delSpr->setScale(0.65f);
             auto delBtn = CCMenuItemSpriteExtra::create(
                 delSpr, this, menu_selector(TrashPopup::onDeletePermanent)
@@ -243,7 +245,7 @@ class $modify(TrashLevelBrowserLayer, LevelBrowserLayer) {
 
         if (search && search->m_searchType == SearchType::MyLevels) {
             auto trashSpr = CircleButtonSprite::createWithSpriteFrameName(
-                "GJ_deleteBtn_001.png",
+                "GJ_trashBtn_001.png",
                 1.0f,
                 CircleBaseColor::Green,
                 CircleBaseSize::Medium
@@ -257,7 +259,7 @@ class $modify(TrashLevelBrowserLayer, LevelBrowserLayer) {
 
             auto menu = CCMenu::create();
             menu->setID("trash-button-menu"_spr);
-            menu->setPosition({110.f, 42.f});
+            menu->setPosition({85.f, 35.f});
             menu->addChild(trashBtn);
             this->addChild(menu);
         }
