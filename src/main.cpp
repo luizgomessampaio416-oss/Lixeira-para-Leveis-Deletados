@@ -3,8 +3,8 @@
 #include <Geode/modify/EditLevelLayer.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
-#include <chrono>
 #include <Geode/ui/Border.hpp>
+#include <chrono>
 
 using namespace geode::prelude;
 
@@ -109,19 +109,32 @@ public:
         });
         saveTrash(levels);
     }
+
+    static void clearAll() {
+        saveTrash({});
+    }
 };
 
 class TrashPopup : public geode::Popup {
 protected:
     ScrollLayer* m_scrollLayer = nullptr;
     CCLabelBMFont* m_emptyLabel = nullptr;
+    CCMenuItemSpriteExtra* m_clearAllBtn = nullptr;
 
     bool init() {
         if (!Popup::init(380.f, 240.f)) return false;
 
         this->setTitle("Lixeira de Leveis");
 
-        
+        // Botao "Esvaziar" no canto superior direito
+        auto clearSpr = ButtonSprite::create("Esvaziar", "goldFont.fnt", "GJ_button_06.png", 0.7f);
+        clearSpr->setScale(0.55f);
+        m_clearAllBtn = CCMenuItemSpriteExtra::create(
+            clearSpr, this, menu_selector(TrashPopup::onClearAll)
+        );
+        m_clearAllBtn->setPosition({328.f, 215.f});
+        m_buttonMenu->addChild(m_clearAllBtn);
+
         m_scrollLayer = ScrollLayer::create({340.f, 175.f});
 
         auto border = geode::Border::create(m_scrollLayer, {0, 0, 0, 110}, {340.f, 175.f});
@@ -141,11 +154,15 @@ protected:
         m_scrollLayer->m_contentLayer->removeAllChildren();
         auto levels = TrashManager::loadTrash();
 
-        m_emptyLabel->setVisible(levels.empty());
-        if (levels.empty()) return;
+        bool isEmpty = levels.empty();
+        m_emptyLabel->setVisible(isEmpty);
+        if (m_clearAllBtn) {
+            m_clearAllBtn->setVisible(!isEmpty);
+        }
+        if (isEmpty) return;
 
         float itemHeight = 42.f;
-        float totalHeight = std::max(180.f, levels.size() * itemHeight);
+        float totalHeight = std::max(175.f, levels.size() * itemHeight);
         m_scrollLayer->m_contentLayer->setContentSize({340.f, totalHeight});
 
         for (size_t i = 0; i < levels.size(); ++i) {
@@ -208,8 +225,31 @@ protected:
 
     void onDeletePermanent(CCObject* sender) {
         auto id = static_cast<CCNode*>(sender)->getID();
-        TrashManager::removeFromTrash(id);
-        refreshList();
+        geode::createQuickPopup(
+            "Apagar Level",
+            "Tem certeza que deseja apagar este level <cr>permanentemente</c>?",
+            "Cancelar", "Apagar",
+            [this, id](auto, bool btn2) {
+                if (btn2) {
+                    TrashManager::removeFromTrash(id);
+                    this->refreshList();
+                }
+            }
+        );
+    }
+
+    void onClearAll(CCObject*) {
+        geode::createQuickPopup(
+            "Esvaziar Lixeira",
+            "Tem certeza que deseja apagar <cr>TODOS</c> os leveis da lixeira permanentemente?",
+            "Cancelar", "Esvaziar",
+            [this](auto, bool btn2) {
+                if (btn2) {
+                    TrashManager::clearAll();
+                    this->refreshList();
+                }
+            }
+        );
     }
 
 public:
