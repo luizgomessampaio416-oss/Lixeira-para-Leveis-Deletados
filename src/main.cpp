@@ -120,12 +120,10 @@ protected:
 
         this->setTitle("Lixeira de Leveis");
 
-        auto winSize = m_mainLayer->getContentSize();
-
         auto listBg = CCLayerColor::create({0, 0, 0, 90}, 340.f, 180.f);
         listBg->ignoreAnchorPointForPosition(false);
         listBg->setAnchorPoint({0.5f, 0.5f});
-        listBg->setPosition({winSize.width / 2.f, winSize.height / 2.f - 10.f});
+        listBg->setPosition({190.f, 108.f});
         m_mainLayer->addChild(listBg);
 
         m_scrollLayer = ScrollLayer::create({340.f, 180.f});
@@ -228,7 +226,6 @@ public:
     }
 };
 
-// Intercepta quando o jogador aperta para deletar um level na tela EditLevelLayer
 class $modify(TrashEditLevelLayer, EditLevelLayer) {
     void confirmDelete(CCObject* sender) {
         if (this->m_level) {
@@ -238,7 +235,6 @@ class $modify(TrashEditLevelLayer, EditLevelLayer) {
     }
 };
 
-// Adiciona o botão verde da lixeira no canto inferior esquerdo da tela My Levels
 class $modify(TrashLevelBrowserLayer, LevelBrowserLayer) {
     bool init(GJSearchObject* search) {
         if (!LevelBrowserLayer::init(search)) return false;
