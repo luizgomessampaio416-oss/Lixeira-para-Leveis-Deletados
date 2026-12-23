@@ -1,30 +1,23 @@
 name: Build Geode Mod
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main, master ]
-  workflow_dispatch:
 
 jobs:
   build:
-    name: Build (${{ matrix.platform }})
-    runs-on: ubuntu-latest
+    name: ${{ matrix.cfg.name }}
+    runs-on: ${{ matrix.cfg.os }}
     strategy:
       fail-fast: false
       matrix:
-        platform: [win, android32, android64]
-
+        cfg:
+          - { name: Win, os: windows-latest, target: Windows }
+          - { name: Arm32, os: ubuntu-latest, target: Android32 }
+          - { name: Arm64, os: ubuntu-latest, target: Android64 }
     steps:
       - uses: actions/checkout@v4
-
-      - name: Build Geode mod
-        uses: geode-sdk/build-geode-mod@main
+      - uses: geode-sdk/build-geode-mod@main
         with:
-          platform: ${{ matrix.platform }}
-          sdk: nightly
-
-      - name: Upload artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: geode-mod-${{ matrix.platform }}
-          path: build/*.geode
+          target: ${{ matrix.cfg.target }}
