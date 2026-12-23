@@ -120,9 +120,10 @@ protected:
 
         this->setTitle("Lixeira de Leveis");
 
+        auto winSize = CCDirector::sharedDirector()->getWinSize();
         auto listBg = CCLayerColor::create({0, 0, 0, 90}, 340.f, 180.f);
-        listBg->setPosition({20.f, 18.f});
-        m_bgSprite->addChild(listBg);
+        listBg->setPosition({winSize.width / 2.f - 170.f, winSize.height / 2.f - 102.f});
+        m_mainLayer->addChild(listBg);
 
         m_scrollLayer = ScrollLayer::create({340.f, 180.f});
         m_scrollLayer->setPosition({0.f, 0.f});
