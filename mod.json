@@ -1,0 +1,12 @@
+{
+    "geode": "5.0.0-beta.1",
+    "gd": {
+        "win": "2.2081",
+        "android": "2.2081"
+    },
+    "id": "luizgomessampaio416.lixeira-leveis",
+    "name": "Lixeira para Leveis Deletados",
+    "version": "v1.0.0",
+    "developer": "Luiz",
+    "description": "Salva leveis deletados em uma lixeira para que possam ser restaurados ou apagados permanentemente."
+}
