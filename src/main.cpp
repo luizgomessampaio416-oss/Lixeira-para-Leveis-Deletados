@@ -4,6 +4,7 @@
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
 #include <chrono>
+#include <Geode/ui/Border.hpp>
 
 using namespace geode::prelude;
 
@@ -121,19 +122,16 @@ protected:
         this->setTitle("Lixeira de Leveis");
 
         
-        auto winSize = CCDirector::sharedDirector()->getWinSize();
-        auto listBg = CCLayerColor::create({0, 0, 0, 110}, 340.f, 175.f);
-        listBg->setPosition({winSize.width / 2.f - 170.f, winSize.height / 2.f - 105.f});
-        m_mainLayer->addChild(listBg);
+        m_scrollLayer = ScrollLayer::create({340.f, 175.f});
 
-        m_scrollLayer = ScrollLayer::create({340.f, 180.f});
-        m_scrollLayer->setPosition({0.f, 0.f});
-        listBg->addChild(m_scrollLayer);
+        auto border = geode::Border::create(m_scrollLayer, {0, 0, 0, 110}, {340.f, 175.f});
+        border->setPosition({20.f, 18.f});
+        m_mainLayer->addChild(border);
 
         m_emptyLabel = CCLabelBMFont::create("A lixeira esta vazia.", "bigFont.fnt");
         m_emptyLabel->setScale(0.45f);
-        m_emptyLabel->setPosition({170.f, 90.f});
-        listBg->addChild(m_emptyLabel);
+        m_emptyLabel->setPosition({170.f, 88.f});
+        border->addChild(m_emptyLabel);
 
         refreshList();
         return true;
