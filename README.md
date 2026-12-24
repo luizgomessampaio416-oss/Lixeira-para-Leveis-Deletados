@@ -7,7 +7,8 @@ Funcionalidades
 • Backup automático ao deletar: Intercepta a exclusão na tela do level antes que ele seja apagado pelo jogo.
 • Acesso rápido em My Levels: Adiciona um botão circular verde com o ícone da lixeira no canto inferior esquerdo da aba de leveis criados.
 • Restauração com um clique: Devolve o level completo (nome, objetos, música e configurações) para a sua lista de leveis locais.
-• Exclusão segura com confirmação: Permite apagar leveis individualmente ou limpar toda a lixeira pelo botão Esvaziar, sempre exibindo um diálogo de confirmação antes de remover os dados de vez.
+• Exclusão segura com confirmação: Permite apagar leveis individualmente ou limpar toda a lixeira de uma vez pelo botão Esvaziar, sempre exibindo um diálogo de confirmação.
+• Exclusão automática opcional: Nas configurações do mod (ícone de engrenagem no Geode), você pode ativar a remoção automática e definir um prazo personalizado entre 1 e 365 dias (padrão de 30 dias), com contagem regressiva individual para cada level.
 
 Plataformas Suportadas
 
