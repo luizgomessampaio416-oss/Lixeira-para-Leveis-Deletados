@@ -6,7 +6,23 @@
     },
     "id": "luizgomessampaio416.lixeira-leveis",
     "name": "Lixeira para Leveis Deletados",
-    "version": "v1.0.0",
+    "version": "v1.1.0",
     "developer": "Luiz",
-    "description": "Salva leveis deletados em uma lixeira para que possam ser restaurados ou apagados permanentemente."
+    "description": "Salva leveis deletados em uma lixeira para que possam ser restaurados ou apagados permanentemente.",
+    "settings": {
+        "auto-delete": {
+            "type": "bool",
+            "name": "Exclusao Automatica",
+            "description": "Apaga permanentemente os leveis da lixeira apos o numero de dias configurado.",
+            "default": false
+        },
+        "auto-delete-days": {
+            "type": "int",
+            "name": "Dias para Excluir",
+            "description": "Quantidade de dias antes de um level ser apagado automaticamente (se ativado).",
+            "default": 30,
+            "min": 1,
+            "max": 365
+        }
+    }
 }
