@@ -16,12 +16,17 @@ struct TrashedLevel {
     int audioTrack;
     int version;
     int objects;
-    std::string deletedAt;
+    int64_t deletedTimestamp;
 };
 
 template <>
 struct matjson::Serialize<TrashedLevel> {
     static Result<TrashedLevel> fromJson(matjson::Value const& value) {
+        int64_t ts = value["deletedTimestamp"].asInt().unwrapOr(0);
+        if (ts == 0 && value.contains("deletedAt")) {
+            auto str = value["deletedAt"].asString().unwrapOr("0");
+            ts = geode::utils::numFromString<int64_t>(str).unwrapOr(0);
+        }
         return Ok(TrashedLevel{
             .id = value["id"].asString().unwrapOr(""),
             .name = value["name"].asString().unwrapOr("Unnamed"),
@@ -30,7 +35,7 @@ struct matjson::Serialize<TrashedLevel> {
             .audioTrack = static_cast<int>(value["audioTrack"].asInt().unwrapOr(0)),
             .version = static_cast<int>(value["version"].asInt().unwrapOr(1)),
             .objects = static_cast<int>(value["objects"].asInt().unwrapOr(0)),
-            .deletedAt = value["deletedAt"].asString().unwrapOr("")
+            .deletedTimestamp = ts
         });
     }
 
@@ -43,7 +48,7 @@ struct matjson::Serialize<TrashedLevel> {
             {"audioTrack", value.audioTrack},
             {"version", value.version},
             {"objects", value.objects},
-            {"deletedAt", value.deletedAt}
+            {"deletedTimestamp", value.deletedTimestamp}
         });
     }
 };
@@ -54,6 +59,11 @@ public:
         return Mod::get()->getSaveDir() / "trash_levels.json";
     }
 
+    static int64_t getNowMs() {
+        auto now = std::chrono::system_clock::now();
+        return std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
+    }
+
     static std::vector<TrashedLevel> loadTrash() {
         auto path = getTrashFilePath();
         if (!path.exists()) {
@@ -61,7 +71,25 @@ public:
         }
         auto data = file::readJson(path);
         if (!data) return {};
-        return data.unwrap().as<std::vector<TrashedLevel>>().unwrapOr(std::vector<TrashedLevel>{});
+        auto levels = data.unwrap().as<std::vector<TrashedLevel>>().unwrapOr(std::vector<TrashedLevel>{});
+
+        bool autoDelete = Mod::get()->getSettingValue<bool>("auto-delete");
+        if (autoDelete && !levels.empty()) {
+            int64_t days = Mod::get()->getSettingValue<int64_t>("auto-delete-days");
+            int64_t maxAgeMs = days * 24LL * 60LL * 60LL * 1000LL;
+            int64_t nowMs = getNowMs();
+
+            size_t beforeCount = levels.size();
+            std::erase_if(levels, [&](TrashedLevel const& item) {
+                return item.deletedTimestamp > 0 && (nowMs - item.deletedTimestamp) >= maxAgeMs;
+            });
+
+            if (levels.size() != beforeCount) {
+                saveTrash(levels);
+            }
+        }
+
+        return levels;
     }
 
     static void saveTrash(std::vector<TrashedLevel> const& levels) {
@@ -73,8 +101,7 @@ public:
         if (!level) return;
 
         auto levels = loadTrash();
-        auto now = std::chrono::system_clock::now();
-        auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
+        int64_t timestamp = getNowMs();
 
         TrashedLevel item;
         item.id = fmt::format("{}_{}", level->m_levelName, timestamp);
@@ -84,7 +111,7 @@ public:
         item.audioTrack = level->m_audioTrack;
         item.version = level->m_levelVersion;
         item.objects = level->m_objectCount;
-        item.deletedAt = fmt::format("{}", timestamp);
+        item.deletedTimestamp = timestamp;
 
         levels.insert(levels.begin(), item);
         saveTrash(levels);
@@ -126,7 +153,6 @@ protected:
 
         this->setTitle("Lixeira de Leveis");
 
-        // Botao "Esvaziar" no canto superior direito
         auto clearSpr = ButtonSprite::create("Esvaziar", "goldFont.fnt", "GJ_button_06.png", 0.7f);
         clearSpr->setScale(0.55f);
         m_clearAllBtn = CCMenuItemSpriteExtra::create(
@@ -161,7 +187,11 @@ protected:
         }
         if (isEmpty) return;
 
-        float itemHeight = 42.f;
+        bool autoDelete = Mod::get()->getSettingValue<bool>("auto-delete");
+        int64_t maxDays = Mod::get()->getSettingValue<int64_t>("auto-delete-days");
+        int64_t nowMs = TrashManager::getNowMs();
+
+        float itemHeight = 44.f;
         float totalHeight = std::max(175.f, levels.size() * itemHeight);
         m_scrollLayer->m_contentLayer->setContentSize({340.f, totalHeight});
 
@@ -178,9 +208,20 @@ protected:
             auto nameLabel = CCLabelBMFont::create(item.name.c_str(), "bigFont.fnt");
             nameLabel->setScale(0.45f);
             nameLabel->setAnchorPoint({0.f, 0.5f});
-            nameLabel->setPosition({10.f, itemHeight / 2.f});
+            nameLabel->setPosition({10.f, autoDelete ? 27.f : (itemHeight / 2.f)});
             nameLabel->limitLabelWidth(170.f, 0.45f, 0.1f);
             cell->addChild(nameLabel);
+
+            if (autoDelete && item.deletedTimestamp > 0) {
+                int64_t elapsedDays = (nowMs - item.deletedTimestamp) / (24LL * 60LL * 60LL * 1000LL);
+                int64_t remaining = std::max<int64_t>(1, maxDays - elapsedDays);
+                auto infoText = fmt::format("Expira em {} dia(s)", remaining);
+                auto infoLabel = CCLabelBMFont::create(infoText.c_str(), "goldFont.fnt");
+                infoLabel->setScale(0.32f);
+                infoLabel->setAnchorPoint({0.f, 0.5f});
+                infoLabel->setPosition({10.f, 11.f});
+                cell->addChild(infoLabel);
+            }
 
             auto menu = CCMenu::create();
             menu->setPosition({0.f, 0.f});
