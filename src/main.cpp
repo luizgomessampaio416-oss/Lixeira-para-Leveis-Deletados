@@ -11,6 +11,7 @@ using namespace geode::prelude;
 struct TrashedLevel {
     std::string id;
     std::string name;
+    std::string description;
     std::string levelString;
     int songID;
     int audioTrack;
@@ -30,6 +31,7 @@ struct matjson::Serialize<TrashedLevel> {
         return Ok(TrashedLevel{
             .id = value["id"].asString().unwrapOr(""),
             .name = value["name"].asString().unwrapOr("Unnamed"),
+            .description = value["description"].asString().unwrapOr(""),
             .levelString = value["levelString"].asString().unwrapOr(""),
             .songID = static_cast<int>(value["songID"].asInt().unwrapOr(0)),
             .audioTrack = static_cast<int>(value["audioTrack"].asInt().unwrapOr(0)),
@@ -43,6 +45,7 @@ struct matjson::Serialize<TrashedLevel> {
         return matjson::makeObject({
             {"id", value.id},
             {"name", value.name},
+            {"description", value.description},
             {"levelString", value.levelString},
             {"songID", value.songID},
             {"audioTrack", value.audioTrack},
@@ -100,12 +103,22 @@ public:
     static void addLevelToTrash(GJGameLevel* level) {
         if (!level) return;
 
-        auto levels = loadTrash();
+        static GJGameLevel* lastDeletedPtr = nullptr;
+        static int64_t lastDeletedTime = 0;
         int64_t timestamp = getNowMs();
+
+        if (level == lastDeletedPtr && (timestamp - lastDeletedTime) < 2000) {
+            return;
+        }
+        lastDeletedPtr = level;
+        lastDeletedTime = timestamp;
+
+        auto levels = loadTrash();
 
         TrashedLevel item;
         item.id = fmt::format("{}_{}", level->m_levelName, timestamp);
         item.name = level->m_levelName;
+        item.description = level->m_levelDesc;
         item.levelString = level->m_levelString;
         item.songID = level->m_songID;
         item.audioTrack = level->m_audioTrack;
@@ -120,6 +133,7 @@ public:
     static void restoreLevel(TrashedLevel const& item) {
         auto newLevel = GameLevelManager::sharedState()->createNewLevel();
         newLevel->m_levelName = item.name;
+        newLevel->m_levelDesc = item.description;
         newLevel->m_levelString = item.levelString;
         newLevel->m_songID = item.songID;
         newLevel->m_audioTrack = item.audioTrack;
